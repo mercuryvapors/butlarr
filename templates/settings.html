@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Butlarr - Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<p class="sub">Editing <code>{{ config_path }}</code> - backups saved automatically.</p>
+
+<form method="post" action="/settings" class="settings">
+
+  <h2>Library</h2>
+  <div class="field">
+    <label for="paths">Library paths (one per line)</label>
+    <textarea id="paths" name="paths">{{ state.paths }}</textarea>
+    <div class="hint">Must match the paths as they appear inside this container.</div>
+  </div>
+  <div class="field">
+    <label for="trash">Trash path</label>
+    <input type="text" id="trash" name="trash" value="{{ state.trash }}">
+    <div class="hint">Reserved for future re-download support; not used yet.</div>
+  </div>
+
+  <h2>Video Standard</h2>
+  <div class="field">
+    <label for="video_codecs">Allowed video codecs</label>
+    <input type="text" id="video_codecs" name="video_codecs" value="{{ state.video_codecs }}">
+    <div class="hint">Example: hevc</div>
+  </div>
+  <div class="row">
+    <div class="field check">
+      <input type="checkbox" id="allow_hdr" name="allow_hdr" {% if state.allow_hdr %}checked{% endif %}>
+      <label for="allow_hdr">Allow HDR</label>
+    </div>
+    <div class="field">
+      <label for="max_bit_depth">Max bit depth</label>
+      <input type="number" id="max_bit_depth" name="max_bit_depth" value="{{ state.max_bit_depth }}">
+    </div>
+  </div>
+
+  <h2>Audio Standard</h2>
+  <div class="row">
+    <div class="field">
+      <label for="audio_codecs">Allowed audio codecs</label>
+      <input type="text" id="audio_codecs" name="audio_codecs" value="{{ state.audio_codecs }}">
+      <div class="hint">Example: ac3</div>
+    </div>
+    <div class="field">
+      <label for="audio_languages">Allowed audio languages</label>
+      <input type="text" id="audio_languages" name="audio_languages" value="{{ state.audio_languages }}">
+      <div class="hint">Example: eng</div>
+    </div>
+  </div>
+  <div class="field">
+    <label for="audio_channels">Allowed channel counts</label>
+    <input type="text" id="audio_channels" name="audio_channels" value="{{ state.audio_channels }}">
+    <div class="hint">Example: 2, 6</div>
+  </div>
+  <div class="field check">
+    <input type="checkbox" id="require_tagged_language" name="require_tagged_language" {% if state.require_tagged_language %}checked{% endif %}>
+    <label for="require_tagged_language">Require audio language tags</label>
+  </div>
+  <div class="field check">
+    <input type="checkbox" id="retag_untagged_to_english" name="retag_untagged_to_english" {% if state.retag_untagged_to_english %}checked{% endif %}>
+    <label for="retag_untagged_to_english">Retag untagged audio as English</label>
+  </div>
+
+  <h2>Subtitle Standard</h2>
+  <div class="field">
+    <label for="subtitle_mode">Subtitle policy</label>
+    <select id="subtitle_mode" name="subtitle_mode">
+      <option value="forced_english_only" {% if state.subtitle_mode == "forced_english_only" %}selected{% endif %}>
+        English forced only
+      </option>
+      <option value="strip_all" {% if state.subtitle_mode == "strip_all" %}selected{% endif %}>
+        Strip all subtitles
+      </option>
+      <option value="keep_all" {% if state.subtitle_mode == "keep_all" %}selected{% endif %}>
+        Keep all subtitles
+      </option>
+    </select>
+  </div>
+
+  <h2>Remediation Policies</h2>
+  <p class="hint">These only label what an audit would suggest. Butlarr does not change files yet.</p>
+  <div class="row">
+    <div class="field">
+      <label for="policy_VIDEO_CODEC">Video codec violation</label>
+      <select id="policy_VIDEO_CODEC" name="policy_VIDEO_CODEC">
+        <option value="tdarr" {% if state.policy_VIDEO_CODEC == "tdarr" %}selected{% endif %}>Send to Tdarr</option>
+        <option value="redownload" {% if state.policy_VIDEO_CODEC == "redownload" %}selected{% endif %}>Re-download</option>
+        <option value="review" {% if state.policy_VIDEO_CODEC == "review" %}selected{% endif %}>Flag for review</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="policy_BIT_DEPTH">Bit depth violation</label>
+      <select id="policy_BIT_DEPTH" name="policy_BIT_DEPTH">
+        <option value="tdarr" {% if state.policy_BIT_DEPTH == "tdarr" %}selected{% endif %}>Send to Tdarr</option>
+        <option value="redownload" {% if state.policy_BIT_DEPTH == "redownload" %}selected{% endif %}>Re-download</option>
+        <option value="review" {% if state.policy_BIT_DEPTH == "review" %}selected{% endif %}>Flag for review</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="policy_HDR">HDR violation</label>
+    <select id="policy_HDR" name="policy_HDR">
+      <option value="redownload" {% if state.policy_HDR == "redownload" %}selected{% endif %}>Re-download</option>
+      <option value="tdarr" {% if state.policy_HDR == "tdarr" %}selected{% endif %}>Send to Tdarr</option>
+      <option value="review" {% if state.policy_HDR == "review" %}selected{% endif %}>Flag for review</option>
+    </select>
+  </div>
+
+  <h2>Remediation Options</h2>
+  <div class="row">
+    <div class="field">
+      <label for="ac3_bitrate_6">AC3 bitrate for 5.1</label>
+      <input type="text" id="ac3_bitrate_6" name="ac3_bitrate_6" value="{{ state.ac3_bitrate_6 }}">
+    </div>
+    <div class="field">
+      <label for="ac3_bitrate_2">AC3 bitrate for 2.0</label>
+      <input type="text" id="ac3_bitrate_2" name="ac3_bitrate_2" value="{{ state.ac3_bitrate_2 }}">
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label for="max_fix_workers">Max fix workers</label>
+      <input type="number" id="max_fix_workers" name="max_fix_workers" value="{{ state.max_fix_workers }}" min="1">
+    </div>
+    <div class="field check" style="align-self:end">
+      <input type="checkbox" id="skip_if_in_arr_queue" name="skip_if_in_arr_queue" {% if state.skip_if_in_arr_queue %}checked{% endif %}>
+      <label for="skip_if_in_arr_queue">Skip files in arr queue</label>
+    </div>
+  </div>
+
+  <h2>Radarr</h2>
+  <div class="field">
+    <label for="radarr_url">Radarr URL</label>
+    <input type="text" id="radarr_url" name="radarr_url" value="{{ state.radarr_url }}" placeholder="http://192.168.1.10:7878">
+  </div>
+  <div class="field">
+    <label for="radarr_key">Radarr API key</label>
+    <input type="password" id="radarr_key" name="radarr_key" value="" autocomplete="off"
+           placeholder="{{ 'Saved - leave blank to keep' if state.radarr_key_set else 'Not set' }}">
+  </div>
+
+  <h2>Sonarr</h2>
+  <div class="field">
+    <label for="sonarr_url">Sonarr URL</label>
+    <input type="text" id="sonarr_url" name="sonarr_url" value="{{ state.sonarr_url }}" placeholder="http://192.168.1.10:8989">
+  </div>
+  <div class="field">
+    <label for="sonarr_key">Sonarr API key</label>
+    <input type="password" id="sonarr_key" name="sonarr_key" value="" autocomplete="off"
+           placeholder="{{ 'Saved - leave blank to keep' if state.sonarr_key_set else 'Not set' }}">
+  </div>
+
+  <h2>Tdarr</h2>
+  <div class="row">
+    <div class="field">
+      <label for="tdarr_mode">Tdarr mode</label>
+      <select id="tdarr_mode" name="tdarr_mode">
+        <option value="none" {% if state.tdarr_mode == "none" %}selected{% endif %}>Disabled</option>
+        <option value="api" {% if state.tdarr_mode == "api" %}selected{% endif %}>API</option>
+        <option value="webhook" {% if state.tdarr_mode == "webhook" %}selected{% endif %}>Webhook</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="tdarr_url">Tdarr server URL</label>
+      <input type="text" id="tdarr_url" name="tdarr_url" value="{{ state.tdarr_url }}" placeholder="http://192.168.1.10:8265">
+    </div>
+  </div>
+  <div class="field">
+    <label for="tdarr_key">Tdarr API key</label>
+    <input type="password" id="tdarr_key" name="tdarr_key" value="" autocomplete="off"
+           placeholder="{{ 'Saved - leave blank to keep' if state.tdarr_key_set else 'Not set' }}">
+  </div>
+  <div class="field">
+    <label for="tdarr_stack">Tdarr stack / flow name</label>
+    <input type="text" id="tdarr_stack" name="tdarr_stack" value="{{ state.tdarr_stack }}">
+  </div>
+  <div class="field">
+    <label for="tdarr_endpoint">Tdarr queue endpoint</label>
+    <input type="text" id="tdarr_endpoint" name="tdarr_endpoint" value="{{ state.tdarr_endpoint }}" placeholder="/api/v2/...">
+    <div class="hint">Leave blank until we confirm the endpoint for your Tdarr version.</div>
+  </div>
+
+  <button type="submit">Save Settings</button>
+</form>
+{% endblock %}

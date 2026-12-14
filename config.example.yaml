@@ -1,0 +1,38 @@
+paths:
+  - /mnt/user/tv_shows
+  # - /mnt/user/movies
+
+arr: []
+
+tdarr:
+  mode: none
+
+trash: /mnt/user/.trash/butlarr
+
+standard:
+  video:
+    allowed_codecs: [hevc]
+    allow_hdr: false
+    max_bit_depth: 8
+  audio:
+    allowed_codecs: [ac3]
+    allowed_languages: [eng]
+    allowed_channels: [2, 6]
+    require_tagged_language: true
+    retag_untagged_to_english: true
+  subtitles:
+    mode: forced_english_only
+
+policies:
+  VIDEO_CODEC: tdarr
+  BIT_DEPTH: tdarr
+  HDR: redownload
+
+remediation:
+  ac3_bitrate:
+    "6": 640k
+    "2": 224k
+  max_fix_workers: 1
+  skip_if_in_arr_queue: true
+  db: /config/butlarr.db
+  log: /config/butlarr.log

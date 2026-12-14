@@ -1,0 +1,9 @@
+.git/
+.github/
+unraid/
+README.md
+config.yaml
+*.db
+*.db-journal
+*.log
+backups/

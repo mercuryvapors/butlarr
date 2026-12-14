@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Butlarr - Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="sub">Config: <code>{{ config_path }}</code> &middot; Audits only read your files; nothing is changed.</p>
+
+<div class="cards">
+  <div class="card"><div class="n">{{ stats.total }}</div><div class="l">Scanned</div></div>
+  <div class="card"><div class="n">{{ stats.ok }}</div><div class="l">Compliant</div></div>
+  <div class="card"><div class="n">{{ stats.fixable }}</div><div class="l">Fixable</div></div>
+  <div class="card"><div class="n">{{ stats.blocked }}</div><div class="l">Needs Review</div></div>
+</div>
+
+<h2>Run Audit</h2>
+<form method="post" action="/jobs/audit" class="settings">
+  <div class="row">
+    <div class="field">
+      <label for="limit">File limit (0 = all)</label>
+      <input type="number" id="limit" name="limit" value="100" min="0">
+      <div class="hint">Start small. 0 scans everything.</div>
+    </div>
+    <div class="field">
+      <label for="workers">Worker threads</label>
+      <input type="number" id="workers" name="workers" value="4" min="1" max="32">
+      <div class="hint">Higher = faster, more disk load. Max 32.</div>
+    </div>
+  </div>
+  <button type="submit">Start Audit</button>
+</form>
+
+<h2>Library Paths</h2>
+<div class="card">
+  {% if paths %}
+    {% for p in paths %}<div><code>{{ p }}</code></div>{% endfor %}
+  {% else %}
+    <div class="hint">No paths configured. <a href="/settings">Add some</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

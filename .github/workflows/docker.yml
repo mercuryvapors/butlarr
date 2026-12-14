@@ -1,0 +1,58 @@
+name: Build image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/butlarr
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: docker build -t butlarr:test .
+
+      - name: Smoke test (start the container and load the pages)
+        run: |
+          mkdir -p "$RUNNER_TEMP/config"
+          docker run -d --name butlarr -p 8181:8181 \
+            -v "$RUNNER_TEMP/config:/config" butlarr:test
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8181/ >/dev/null && break
+            sleep 1
+          done
+          curl -fsS http://localhost:8181/ >/dev/null
+          curl -fsS http://localhost:8181/settings >/dev/null
+          test -f "$RUNNER_TEMP/config/config.yaml"
+          echo "config owner: $(stat -c %u:%g "$RUNNER_TEMP/config/config.yaml")"
+          test "$(stat -c %u "$RUNNER_TEMP/config/config.yaml")" = "99"
+          docker exec butlarr ffprobe -version | head -1
+          echo "app runs as uid: $(docker exec butlarr stat -c %u /proc/1)"
+          test "$(docker exec butlarr stat -c %u /proc/1)" = "99"
+          docker logs butlarr
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs butlarr || true
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push
+        if: github.event_name != 'pull_request'
+        run: |
+          docker tag butlarr:test "$IMAGE:latest"
+          docker tag butlarr:test "$IMAGE:sha-${GITHUB_SHA::7}"
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:sha-${GITHUB_SHA::7}"

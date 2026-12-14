@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>butlarr</Name>
+  <Repository>ghcr.io/mercuryvapors/butlarr:latest</Repository>
+  <Registry>https://github.com/mercuryvapors/butlarr/pkgs/container/butlarr</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/mercuryvapors/butlarr/issues</Support>
+  <Project>https://github.com/mercuryvapors/butlarr</Project>
+  <Overview>Butlarr audits a media library against a strict standard (HEVC video, English AC3 audio, forced English subtitles, no HDR). Read-only: it reports problems and does not change files.</Overview>
+  <Category>MediaApp:Video</Category>
+  <WebUI>http://[IP]:[PORT:8181]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/mercuryvapors/butlarr/main/unraid/butlarr.xml</TemplateURL>
+  <Icon></Icon>
+  <ExtraParams>--init --log-opt max-size=10m --log-opt max-file=3</ExtraParams>
+  <PostArgs></PostArgs>
+  <CPUset></CPUset>
+  <DateInstalled></DateInstalled>
+  <DonateText></DonateText>
+  <DonateLink></DonateLink>
+  <Description>
+    Butlarr scans your media library and reports files that do not meet your standard.
+    Configuration is done from the built-in web UI. Set a password below.
+  </Description>
+
+  <Config Name="Web UI Port" Target="8181" Default="8181" Mode="tcp"
+          Description="Port for the web interface" Type="Port" Display="Advanced" Required="true" Mask="false">8181</Config>
+
+  <Config Name="Appdata" Target="/config" Default="/mnt/user/appdata/butlarr" Mode="rw"
+          Description="Configuration and database" Type="Path" Display="Always" Required="true" Mask="false">/mnt/user/appdata/butlarr</Config>
+
+  <Config Name="TV Shows" Target="/mnt/user/tv_shows" Default="/mnt/user/tv_shows" Mode="ro"
+          Description="TV library share (read-only)" Type="Path" Display="Always" Required="true" Mask="false">/mnt/user/tv_shows</Config>
+
+  <Config Name="Movies" Target="/mnt/user/movies" Default="/mnt/user/movies" Mode="ro"
+          Description="Movie library share (read-only)" Type="Path" Display="Always" Required="false" Mask="false">/mnt/user/movies</Config>
+
+  <Config Name="Web UI Password" Target="BUTLARR_PASSWORD" Default="" Mode=""
+          Description="Password for the web UI. Strongly recommended." Type="Variable" Display="Always" Required="false" Mask="true"></Config>
+
+  <Config Name="Web UI User" Target="BUTLARR_USER" Default="admin" Mode=""
+          Description="Username for the web UI" Type="Variable" Display="Advanced" Required="false" Mask="false">admin</Config>
+
+  <Config Name="Timezone" Target="TZ" Default="Etc/UTC" Mode=""
+          Description="System timezone" Type="Variable" Display="Always" Required="false" Mask="false">Etc/UTC</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode=""
+          Description="User ID the app runs as (99 = nobody)" Type="Variable" Display="Advanced" Required="false" Mask="false">99</Config>
+
+  <Config Name="PGID" Target="PGID" Default="100" Mode=""
+          Description="Group ID the app runs as (100 = users)" Type="Variable" Display="Advanced" Required="false" Mask="false">100</Config>
+</Container>
