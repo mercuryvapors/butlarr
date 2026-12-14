@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 import html
+import json
 import os
 import secrets
 import shutil
@@ -19,6 +20,8 @@ import yaml
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+
+from butlarr import bit_depth, is_forced, is_hdr, norm_lang
 
 APP_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = Path(os.environ.get("BUTLARR_CONFIG", "/config/config.yaml"))
@@ -263,6 +266,114 @@ def dashboard(request: Request, msg: str = ""):
         "stats": read_stats(cfg),
         "paths": cfg.get("paths", []),
         "config_path": str(CONFIG_PATH),
+        "log_tail": read_log_tail(),
+    })
+
+
+def read_log_tail(lines: int = 15) -> str:
+    log_path = CONFIG_PATH.parent / "audit.log"
+    if not log_path.exists():
+        return ""
+    with open(log_path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        f.seek(max(0, f.tell() - 8192))
+        text = f.read().decode("utf-8", "replace")
+    return "\n".join(text.splitlines()[-lines:])
+
+
+def stream_summary(probe_json: str | None) -> dict:
+    """Short description of what is inside a file, for the results table."""
+    out = {"video": "", "audio": [], "subs": []}
+    if not probe_json:
+        return out
+    try:
+        streams = json.loads(probe_json).get("streams") or []
+    except ValueError:
+        return out
+    for s in streams:
+        kind = s.get("codec_type")
+        codec = s.get("codec_name") or "?"
+        if kind == "video" and not out["video"] and (s.get("width") or 0) > 0 \
+                and not (s.get("disposition") or {}).get("attached_pic"):
+            parts = [codec, f"{bit_depth(s) or '?'}-bit"]
+            if is_hdr(s):
+                parts.append("HDR")
+            if s.get("height"):
+                parts.append(f"{s['height']}p")
+            out["video"] = " ".join(parts)
+        elif kind == "audio":
+            out["audio"].append(f"{codec} {s.get('channels') or '?'}ch {norm_lang(s)}")
+        elif kind == "subtitle":
+            out["subs"].append(f"{norm_lang(s)}{' forced' if is_forced(s) else ''} ({codec})")
+    return out
+
+
+def short_path(path: str, roots: list[str]) -> str:
+    for r in roots:
+        r = r.rstrip("/") + "/"
+        if path.startswith(r):
+            return path[len(r):]
+    return path
+
+
+PAGE_SIZE = 100
+
+
+@app.get("/results", response_class=HTMLResponse)
+def results_page(request: Request, status: str = "", q: str = "", page: int = 1):
+    cfg = load_config()
+    db_path = get_db_path(cfg)
+    rows, total = [], 0
+    page = max(1, page)
+    if status not in ("", "ok", "fixable", "blocked"):
+        status = ""
+
+    if Path(db_path).exists():
+        where, params = [], []
+        if status:
+            where.append("a.status = ?")
+            params.append(status)
+        if q:
+            where.append("a.path LIKE ?")
+            params.append(f"%{q}%")
+        clause = ("WHERE " + " AND ".join(where)) if where else ""
+        con = sqlite3.connect(db_path)
+        con.row_factory = sqlite3.Row
+        try:
+            total = con.execute(f"SELECT COUNT(*) FROM audit a {clause}", params).fetchone()[0]
+            found = con.execute(
+                f"SELECT a.path, a.status, a.violations, a.actions, a.plan, p.probe "
+                f"FROM audit a LEFT JOIN probe p ON p.path = a.path {clause} "
+                f"ORDER BY a.path LIMIT ? OFFSET ?",
+                params + [PAGE_SIZE, (page - 1) * PAGE_SIZE],
+            ).fetchall()
+        except sqlite3.Error:
+            found = []
+        finally:
+            con.close()
+
+        roots = cfg.get("paths", [])
+        for r in found:
+            try:
+                violations = json.loads(r["violations"] or "[]")
+                actions = json.loads(r["actions"] or "[]")
+                plan = json.loads(r["plan"] or "{}")
+            except ValueError:
+                violations, actions, plan = [], [], {}
+            rows.append({
+                "path": r["path"],
+                "name": short_path(r["path"], roots),
+                "status": r["status"],
+                "violations": violations,
+                "actions": actions if violations else [],
+                "reason": plan.get("reason") or plan.get("error") or "",
+                "streams": stream_summary(r["probe"]),
+            })
+
+    pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
+    return templates.TemplateResponse(request, "results.html", {
+        "rows": rows, "total": total, "status": status, "q": q,
+        "page": page, "pages": pages, "stats": read_stats(cfg),
     })
 
 

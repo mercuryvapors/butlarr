@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Butlarr - Results{% endblock %}
+{% block content %}
+<h1>Results</h1>
+<p class="sub">{{ total }} file{{ '' if total == 1 else 's' }}{% if status %} &middot; {{ {'ok': 'Compliant', 'fixable': 'Fixable', 'blocked': 'Needs Review'}[status] }}{% endif %}{% if q %} &middot; matching "{{ q }}"{% endif %}</p>
+
+<div class="tabs">
+  <a href="/results?q={{ q|urlencode }}" class="{{ 'on' if not status else '' }}">All ({{ stats.total }})</a>
+  <a href="/results?status=fixable&q={{ q|urlencode }}" class="{{ 'on' if status == 'fixable' else '' }}">Fixable ({{ stats.fixable }})</a>
+  <a href="/results?status=blocked&q={{ q|urlencode }}" class="{{ 'on' if status == 'blocked' else '' }}">Needs Review ({{ stats.blocked }})</a>
+  <a href="/results?status=ok&q={{ q|urlencode }}" class="{{ 'on' if status == 'ok' else '' }}">Compliant ({{ stats.ok }})</a>
+  <form method="get" action="/results" class="search">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search file names">
+  </form>
+</div>
+
+{% if rows %}
+<table class="results">
+  <thead>
+    <tr><th>File</th><th>Status</th><th>What's inside</th><th>Problems</th><th>Suggested fix</th></tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="file" title="{{ r.path }}">{{ r.name }}</td>
+      <td><span class="badge {{ r.status }}">{{ {'ok': 'Compliant', 'fixable': 'Fixable', 'blocked': 'Needs review'}.get(r.status, r.status) }}</span></td>
+      <td class="streams">
+        {% if r.streams.video %}<div><b>Video</b> {{ r.streams.video }}</div>{% endif %}
+        {% for a in r.streams.audio %}<div><b>Audio</b> {{ a }}</div>{% endfor %}
+        {% if r.streams.subs %}<div><b>Subs</b> {{ r.streams.subs|join(', ') }}</div>{% endif %}
+      </td>
+      <td class="probs">
+        {% for v in r.violations %}<div><code>{{ v.code }}</code> {{ v.stream }} {{ v.detail }}</div>{% endfor %}
+        {% if r.reason %}<div class="hint">{{ r.reason }}</div>{% endif %}
+      </td>
+      <td>{{ r.actions|join(', ') }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a href="/results?status={{ status }}&q={{ q|urlencode }}&page={{ page - 1 }}">&larr; Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="/results?status={{ status }}&q={{ q|urlencode }}&page={{ page + 1 }}">Next &rarr;</a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="card hint">No files here yet. Run an audit from the <a href="/">Dashboard</a>.</div>
+{% endif %}
+{% endblock %}

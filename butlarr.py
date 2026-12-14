@@ -353,8 +353,6 @@ def cmd_audit(cfg: dict, args):
     files = list(iter_files(cfg.get("paths", [])))
     if args.path:
         files = [f for f in files if args.path in f]
-    if args.limit > 0:
-        files = files[:args.limit]
 
     counts = {"ok": 0, "fixable": 0, "blocked": 0}
     pending = []
@@ -381,8 +379,15 @@ def cmd_audit(cfg: dict, args):
                 continue
         pending.append((f, fp))
 
-    print(f"Butlarr audit: {len(files)} files - {len(cached)} cached (re-scored), "
-          f"{len(pending)} to probe")
+    # --limit caps how many files are probed this run; already-probed files are
+    # always re-scored, so repeated limited runs work through the whole library.
+    waiting = len(pending)
+    if args.limit > 0:
+        pending = pending[:args.limit]
+
+    print(f"Butlarr audit: {len(files)} files - {len(cached)} already scanned (re-scored), "
+          f"{len(pending)} to probe now"
+          + (f", {waiting - len(pending)} left for later runs" if waiting > len(pending) else ""))
 
     def score(path, probe_data, commit=True):
         violations = audit_probe(probe_data, cfg.get("standard", {}))
@@ -479,7 +484,7 @@ def main():
 
     a = sub.add_parser("audit", help="scan and score the library (read-only)")
     a.add_argument("--workers", type=int, default=8)
-    a.add_argument("--limit", type=int, default=0)
+    a.add_argument("--limit", type=int, default=0, help="max new files to probe this run")
     a.add_argument("--path", help="substring filter")
     a.add_argument("--reprobe-errors", action="store_true")
     a.set_defaults(fn=cmd_audit)

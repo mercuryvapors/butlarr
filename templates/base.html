@@ -60,6 +60,30 @@
     button { padding: 0.6rem 1.5rem; background: var(--accent); color: #fff;
              border: 0; border-radius: 6px; cursor: pointer; font: inherit; }
     button:hover { background: #2559c4; }
+
+    a.card { display: block; color: var(--text); }
+    a.card:hover { border-color: var(--accent); text-decoration: none; }
+    pre.log { background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+              padding: 1rem; margin: 0; font-size: 0.8rem; white-space: pre-wrap; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+    .tabs a { padding: 0.35rem 0.8rem; border: 1px solid var(--border); border-radius: 999px;
+              color: var(--muted); font-size: 0.85rem; }
+    .tabs a.on { color: var(--text); border-color: var(--accent); background: var(--panel-2); }
+    .tabs .search { margin-left: auto; min-width: 240px; }
+
+    table.results { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    table.results th { text-align: left; color: var(--muted); font-weight: 500;
+                       border-bottom: 1px solid var(--border); padding: 0.5rem; }
+    table.results td { border-bottom: 1px solid var(--border); padding: 0.5rem; vertical-align: top; }
+    table.results td.file { word-break: break-all; max-width: 320px; }
+    table.results td.streams, table.results td.probs { color: var(--muted); }
+    table.results b { color: var(--text); font-weight: 500; }
+    .badge { padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; white-space: nowrap; }
+    .badge.ok { background: #1f3d2a; }
+    .badge.fixable { background: #3a2c0c; }
+    .badge.blocked { background: #4a1f24; }
+    .pager { display: flex; gap: 1rem; justify-content: center; margin-top: 1rem; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -67,6 +91,7 @@
     <div class="brand">BUTLARR</div>
     <nav>
       <a href="/" class="{{ 'active' if request.url.path == '/' else '' }}">Dashboard</a>
+      <a href="/results" class="{{ 'active' if request.url.path.startswith('/results') else '' }}">Results</a>
       <a href="/settings" class="{{ 'active' if request.url.path.startswith('/settings') else '' }}">Settings</a>
       <a href="/config.yaml" target="_blank">config.yaml</a>
     </nav>

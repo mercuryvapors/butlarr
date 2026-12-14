@@ -5,19 +5,19 @@
 <p class="sub">Config: <code>{{ config_path }}</code> &middot; Audits only read your files; nothing is changed.</p>
 
 <div class="cards">
-  <div class="card"><div class="n">{{ stats.total }}</div><div class="l">Scanned</div></div>
-  <div class="card"><div class="n">{{ stats.ok }}</div><div class="l">Compliant</div></div>
-  <div class="card"><div class="n">{{ stats.fixable }}</div><div class="l">Fixable</div></div>
-  <div class="card"><div class="n">{{ stats.blocked }}</div><div class="l">Needs Review</div></div>
+  <a class="card" href="/results"><div class="n">{{ stats.total }}</div><div class="l">Scanned</div></a>
+  <a class="card" href="/results?status=ok"><div class="n">{{ stats.ok }}</div><div class="l">Compliant</div></a>
+  <a class="card" href="/results?status=fixable"><div class="n">{{ stats.fixable }}</div><div class="l">Fixable</div></a>
+  <a class="card" href="/results?status=blocked"><div class="n">{{ stats.blocked }}</div><div class="l">Needs Review</div></a>
 </div>
 
 <h2>Run Audit</h2>
 <form method="post" action="/jobs/audit" class="settings">
   <div class="row">
     <div class="field">
-      <label for="limit">File limit (0 = all)</label>
+      <label for="limit">New files to scan (0 = all)</label>
       <input type="number" id="limit" name="limit" value="100" min="0">
-      <div class="hint">Start small. 0 scans everything.</div>
+      <div class="hint">Each run scans this many files not scanned before, so repeat runs work through the library. 0 scans everything.</div>
     </div>
     <div class="field">
       <label for="workers">Worker threads</label>
@@ -27,6 +27,11 @@
   </div>
   <button type="submit">Start Audit</button>
 </form>
+
+<h2>Last Audit Log</h2>
+{% if log_tail %}<pre class="log">{{ log_tail }}</pre>
+<div class="hint">Reload the page to see progress.</div>
+{% else %}<div class="card hint">No audit has run yet.</div>{% endif %}
 
 <h2>Library Paths</h2>
 <div class="card">
